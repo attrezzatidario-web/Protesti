@@ -160,3 +160,6 @@ body.dragging .pc-drop { border-color: var(--accent); }
 .pc-keys td:first-child { white-space: nowrap; width: 1%; }
 .pc-h-r .btn.sm { background: #fff; box-shadow: 0 0 0 1px rgba(60, 40, 20, .1); }
 @media (max-width: 560px) { .pc-h-r .btn.sm span { display: none; } .pc-h-r .btn.sm { width: 34px; padding: 0; } }
+
+.pc-sl-n { position: absolute; left: 7px; top: 5px; font: 600 10px/1 var(--font); color: rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
+.pc-lb-sl .pc-sl-n { display: none; }

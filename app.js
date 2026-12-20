@@ -8,7 +8,7 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   // ---------- impostazioni fisse: l'app le rispetta sempre ----------
-  const KEY_I = 'protesti_impostazioni', DEF = { per: 2, maxChars: 0, capFirst: true, stripEnd: false, chorusAfter: false, autoTr: true, tl: 'it', main: 'tr' };
+  const KEY_I = 'protesti_impostazioni', DEF = { per: 2, maxChars: 0, capFirst: true, stripEnd: false, chorusAfter: false, autoTr: true, tl: 'it', main: 'tr', join: true, tidy: true };
   const old = load('protesti_v1', {});
   const I = Object.assign({}, DEF, load(KEY_I, null) || { per: old.per || 2, tl: old.tl || 'it' });
   const saveI = () => store(KEY_I, I);
@@ -41,6 +41,7 @@
     trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
     dl: '<svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>',
     spark: '<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
+    tidy: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/><path d="m17 10 3 2-3 2"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     left: '<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>',
@@ -68,6 +69,7 @@
             <label class="fld pc-title"><small>Titolo (diventa il nome in ProPresenter)</small><input id="pc-t" maxlength="120" autocomplete="off" placeholder="Es. Doamne vreau să Te slujesc" value="${esc(S.title)}"></label>
             <div class="pc-ta">
               <div class="pc-ta-h"><b>Testo originale</b><span class="pc-acts">
+                <button type="button" class="btn sm" data-act="tidy" title="Etichette, un verso per riga, righe vuote tra le strofe">${ICON.tidy}<span>Riordina</span></button>
                 <button type="button" class="btn sm" data-act="paste" title="Incolla dagli appunti">${ICON.paste}<span>Incolla</span></button>
                 <button type="button" class="btn sm" data-act="clear" title="Svuota questo canto">${ICON.trash}<span>Svuota</span></button></span></div>
               <textarea id="pc-o" spellcheck="false" placeholder="Strofa 1:&#10;Prima riga&#10;Seconda riga&#10;&#10;Refren:&#10;…">${esc(S.orig)}</textarea>
@@ -119,10 +121,12 @@
             <p class="muted small">Se una strofa ha righe dispari, l'ultima diapositiva ne ha una sola (come nei tuoi canti).</p></div>
           <div class="pc-opt"><small>Righe troppo lunghe</small><div class="pc-seg">${[[0, 'Lascia così'], [32, 'Oltre 32'], [40, 'Oltre 40'], [50, 'Oltre 50']].map(([n, t]) => `<button type="button" class="chip-f ${I.maxChars === n ? 'on' : ''}" data-set="maxChars" data-v="${n}">${t}</button>`).join('')}</div>
             <p class="muted small">Divide in due le righe più lunghe di tanti caratteri, tagliando vicino al centro (meglio dopo una virgola).</p></div>
+          ${tg('join', 'Un verso per riga', 'unisce i versi spezzati su due righe e separa quelli scritti di seguito (succede con PDF e siti)')}
           ${tg('capFirst', 'Maiuscola a inizio riga', 'ogni riga inizia con la lettera maiuscola')}
           ${tg('stripEnd', 'Togli la punteggiatura a fine riga', 'virgole e punti finali spariscono dalle diapositive')}
         </div></div>
         <div class="card rv"><div class="card-h"><h3>Testo e traduzione</h3></div><div class="pc-opts">
+          ${tg('tidy', 'Metti in ordine il testo da solo', 'quando incolli o apri un file: «Strofa 1:», «Ritornello:», un verso per riga')}
           ${tg('chorusAfter', 'Ritornello dopo ogni strofa', 'lo aggiunge da solo se nel testo è scritto una volta')}
           ${tg('autoTr', 'Traduci da solo', 'quando incolli o apri un PDF e la traduzione è vuota')}
           <div class="pc-opt"><small>Lingua della traduzione</small><select class="pc-sel" data-set="tl">${LANGS.map(([k, n]) => `<option value="${k}" ${k === I.tl ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -158,6 +162,8 @@
       <div class="card rv"><div class="card-h"><h3>Buono a sapersi</h3></div>
         <ul class="pc-list">
           <li>Le diapositive hanno <b>la stessa grafica</b> dei tuoi canti: testo in grassetto sopra, traduzione sotto, 1920×1080.</li>
+          <li><b>Ordine delle diapositive:</b> un verso per riga, <b>2 versi per diapositiva</b> (si cambia nelle Impostazioni). La traduzione segue gli stessi versi: il verso 1 e 2 tradotti stanno sotto il verso 1 e 2 originali.</li>
+          <li>Dai PDF i versi spezzati su due righe vengono riuniti, e i versi scritti di seguito vengono separati. Il pulsante <b>Riordina</b> mette il testo in ordine con «Strofa 1:», «Ritornello:» e una riga vuota tra le strofe.</li>
           <li>Tocca una diapositiva per vederla <b>a tutto schermo</b>; da lì «Modifica» ti porta alla riga giusta nel testo.</li>
           <li>Se una strofa tradotta ha un numero di righe diverso dall'originale, il gruppo è segnato in arancione.</li>
           <li>I segni di ripetizione (<b>/: … :/</b>, <b>(x2)</b>, <b>bis</b>) e le righe di <b>accordi</b> vengono tolti. Se la prima riga è da sola, diventa il <b>titolo</b>.</li>
@@ -176,12 +182,14 @@
   const tg = (k, t, sub) => `<label class="pc-tg"><input type="checkbox" data-set="${k}" ${I[k] ? 'checked' : ''}><span></span><b>${t}<small>${sub}</small></b></label>`;
   function setChips() {
     const c = [`${I.per} ${I.per === 1 ? 'riga' : 'righe'} per diapositiva`, I.maxChars ? `righe lunghe divise oltre ${I.maxChars} caratteri` : '', I.capFirst ? 'maiuscola a inizio riga' : '', I.stripEnd ? 'senza punteggiatura finale' : '',
-      I.chorusAfter ? 'ritornello dopo ogni strofa' : '', I.autoTr ? 'traduzione automatica in ' + (LANGS.find(l => l[0] === I.tl) || ['', I.tl])[1].toLowerCase() : 'traduzione a mano'];
+      I.join ? 'un verso per riga' : '', I.tidy ? 'testo messo in ordine' : '', I.chorusAfter ? 'ritornello dopo ogni strofa' : '', I.autoTr ? 'traduzione automatica in ' + (LANGS.find(l => l[0] === I.tl) || ['', I.tl])[1].toLowerCase() : 'traduzione a mano'];
     return c.filter(Boolean).map((x, i) => `<span class="chip ${i ? '' : 'blue'}">${esc(x)}</span>`).join('');
   }
 
   // ---------- canto → diapositive ----------
-  const opts = noTr => ({ perSlide: I.per, chorusAfterVerse: I.chorusAfter, noTr, maxChars: I.maxChars, capFirst: I.capFirst, stripEnd: I.stripEnd });
+  const opts = noTr => ({ perSlide: I.per, chorusAfterVerse: I.chorusAfter, noTr, maxChars: I.maxChars, capFirst: I.capFirst, stripEnd: I.stripEnd, join: I.join });
+  // testo in ordine: etichette, un verso per riga, una riga vuota tra le strofe
+  const tidy = t => TESTO.format(t, { join: I.join });
   const songOf = (x, noTr = false) => TESTO.song(x.orig, noTr ? '' : x.tr, opts(noTr));
   const titleOf = (x, s) => (x.title || (s || songOf(x)).title || '').trim();
   const kindClass = k => ({ verse: 'v', chorus: 'c', pre: 'p', bridge: 'b', ending: 'e', intro: 'e', tag: 'e' }[k] || 'v');
@@ -226,8 +234,8 @@
       const gs = sec.lastChild;
       g.slides.forEach((sl, si) => {
         let f = gs.children[si];
-        if (!f) { f = document.createElement('figure'); f.className = 'pc-sl'; f.tabIndex = 0; f.innerHTML = '<div class="pc-sl-in"><p class="o"></p><p class="t"></p></div>'; f.style.setProperty('--n', Math.min(si, 8)); gs.appendChild(f); }
-        f.dataset.i = k++;
+        if (!f) { f = document.createElement('figure'); f.className = 'pc-sl'; f.tabIndex = 0; f.innerHTML = '<div class="pc-sl-in"><p class="o"></p><p class="t"></p></div><span class="pc-sl-n"></span>'; f.style.setProperty('--n', Math.min(si, 8)); gs.appendChild(f); }
+        if (f.dataset.i !== String(k)) { f.dataset.i = k; f.lastChild.textContent = k + 1; } k++;
         const key = sl.text + '\u0001' + sl.tr;
         if (f._k !== key) { f._k = key; const [o, t] = f.firstChild.children; o.innerHTML = brs(sl.text); t.innerHTML = sl.tr ? brs(sl.tr) : '<span class="pc-miss">traduzione mancante</span>'; f.style.setProperty('--k', scale(sl.text, sl.tr || 'traduzione mancante')); }
       });
@@ -354,6 +362,7 @@
     const r = await FILE.read(f);
     if (r.groups) { const t = TESTO.fromGroups(r.groups); return { id: uid(), title: r.title || '', orig: t.orig, tr: t.tr.trim() ? t.tr : '', t: Date.now(), pro: true }; }
     if (!r.text.trim()) throw new Error('nel file non c\'è testo (forse è una scansione: serve un PDF con testo selezionabile)');
+    if (I.tidy) { const a = tidy(r.text); return { id: uid(), title: r.title || a.title || '', orig: a.text, tr: '', t: Date.now() }; }
     return { id: uid(), title: r.title || '', orig: r.text, tr: '', t: Date.now() };
   }
   async function openFiles(files) {
@@ -435,13 +444,14 @@
     if (act === 'zip') downloadAll(shown());
     if (act === 'open') $('#pc-file').click();
     if (act === 'translate') translate(false);
+    if (act === 'tidy') { if (!S.orig.trim()) return KIT.toast('Prima metti un testo', true); const a = tidy(S.orig); S.orig = a.text; if (!S.title && a.title) S.title = a.title; if (S.tr.trim()) S.tr = tidy(S.tr).text; fill(); preview(); save(); KIT.toast('Testo messo in ordine: un verso per riga, strofe separate'); }
     if (act === 'new') { save(); if (cur !== 'conv') go('conv'); open(blank()); $('#pc-o').focus(); }
     if (act === 'reset') { if (!(await ask('Ripristinare le impostazioni?', 'Torno a 2 righe per diapositiva e alle altre scelte iniziali.', 'Ripristina'))) return; Object.assign(I, DEF); saveI(); go('imp'); KIT.toast('Impostazioni iniziali ripristinate'); }
     if (act === 'example') { open(Object.assign(blank(), EXAMPLE)); save(); }
     if (act === 'clear') { if ((S.orig || S.tr) && !(await ask('Svuotare questo canto?', 'Cancello testo, traduzione e titolo. Il canto sparisce anche da «Canti».', 'Svuota'))) return; S.orig = S.tr = S.title = ''; save(); fill(); preview(); }
     if (act === 'paste') {
       try { const t = await navigator.clipboard.readText(); if (!t.trim()) return KIT.toast('Gli appunti sono vuoti', true);
-        if (S.orig.trim()) { save(); open(blank()); } S.orig = t; S.tr = ''; fill(); preview(); save(); translate(true); }
+        if (S.orig.trim()) { save(); open(blank()); } if (I.tidy) { const a = tidy(t); S.orig = a.text; if (!S.title) S.title = a.title; } else S.orig = t; S.tr = ''; fill(); preview(); save(); translate(true); }
       catch { $('#pc-o').focus(); KIT.toast(`Usa ${MOD}+V (o tieni premuto e scegli Incolla) nel riquadro`); }
     }
   });
@@ -451,6 +461,7 @@
     if (!e.target.matches || !e.target.matches('#pc-o, #pc-r')) return;
     const t = (e.clipboardData || window.clipboardData).getData('text'); if (!t) return;
     if (e.target.id === 'pc-o' && !S.tr.trim()) setTimeout(() => translate(true), 500);
+    if (e.target.id === 'pc-o' && I.tidy && !e.target.value.trim()) { e.preventDefault(); const a = tidy(t); S.orig = a.text; if (!S.title) S.title = a.title; fill(); preview(); save(); return; }
     const c = t.replace(/\r\n?/g, '\n').replace(/[ \t\u00a0]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
     if (c === t) return; e.preventDefault(); document.execCommand('insertText', false, c);
   });

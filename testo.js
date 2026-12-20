@@ -43,7 +43,34 @@
     return null;
   }
 
-  function parse(text) {
+  // «Cu dragoste» / «m-ai ridicat» → un solo verso. Un verso nuovo inizia con la maiuscola (come nei canti);
+  // una riga che inizia minuscola, dopo una riga senza punto finale, è il seguito del verso di sopra.
+  function joinBroken(b) {
+    const L = [], R = [];
+    b.lines.forEach((l, i) => {
+      const prev = L[L.length - 1];
+      if (prev != null && /^[\p{Ll}]/u.test(l) && !/[.!?;:»"”)]$/.test(prev)) {
+        // a capo con trattino: «o-» + «mplinesc» resta «o-mplinesc», «lu-» + «cra» diventa «lucra»
+        L[L.length - 1] = !/[\p{L}]-$/u.test(prev) ? prev + ' ' + l : CLITIC.test(prev) ? prev + l : prev.slice(0, -1) + l;
+      } else { L.push(l); R.push(b.src[i]); }
+    });
+    // più versi scritti di seguito sulla stessa riga: «…în zadar, Când pentru El…» → due versi
+    const L2 = [], R2 = [];
+    L.forEach((l, i) => { splitVerses(l).forEach(x => { L2.push(x); R2.push(R[i]); }); });
+    b.lines = L2; b.src = R2;
+  }
+  const CLITIC = /(^|[\s\-])(o|s|n|m|l|i|v|c|ne|te|se|ți|mi|într|dintr|printr|nu|să|de|ce|că|la|pe|și|ca|dar|până)-$/i;
+  const GOD = /^(Isus|Iisus|Gesù|Gesu|Jesus|Hristos|Cristo|Christ|Dumnezeu|Dumnezeul|Dio|God|Domnul|Domn|Doamne|Signore|Lord|Tată|Tatăl|Părinte|Padre|Father|Duhul|Spirito|Mântuitor|Salvatore|Mielul|Agnello|Emanuel|Emmanuele|Mesia|Messia|Rege|Re|Împărat|El|Lui|Tu|Te|Ta|Tău|Ți|Tine|Ti|Tuo|Tua|Tuoi|Sua|Suo|Egli|Lei|Voi|Vostru|Isuse)(?=[\s,;.!?:]|$)/u;
+  function splitVerses(l) {
+    if (l.length <= 50) return [l];
+    // nomi e pronomi di Dio scritti con la maiuscola non iniziano un verso nuovo
+    const pieces = l.split(/(?<=[,;.!?])\s+(?=[\p{Lu}])/u).reduce((r, p) => { if (r.length && GOD.test(p)) r[r.length - 1] += ' ' + p; else r.push(p); return r; }, []), out = [];
+    pieces.forEach(p => { if (out.length && out[out.length - 1].length < 14) out[out.length - 1] += ' ' + p; else out.push(p); });
+    if (out.length > 1 && out[out.length - 1].length < 14) out[out.length - 2] += ' ' + out.pop();
+    return out;
+  }
+
+  function parse(text, opt = {}) {
     const raw = String(text || '').replace(/\r\n?/g, '\n').split('\n');
     const blocks = []; let cur = null;
     const close = () => { if (cur) blocks.push(cur); cur = null; };
@@ -62,6 +89,7 @@
       cur.lines.push(c); cur.src.push(li);
     }
     close();
+    if (opt.join !== false) blocks.forEach(joinBroken);
     // titolo: prima riga da sola, corta, senza punteggiatura finale, se dopo c'è altro
     let title = '';
     if (blocks.length > 1 && !blocks[0].labeled && blocks[0].lines.length === 1 && blocks[0].lines[0].length <= 60 && !/[,;.!?]$/.test(blocks[0].lines[0])) title = blocks.shift().lines[0];
@@ -132,9 +160,9 @@
 
   function song(orig, trans, opt = {}) {
     const per = Math.max(1, Math.min(6, +opt.perSlide || 2));
-    const P = parse(orig), S = structure(P.blocks);
+    const P = parse(orig, opt), S = structure(P.blocks);
     let T = null;
-    if (trans && trans.trim()) { const tp = parse(trans), ts = structure(tp.blocks); T = ts.defs; }
+    if (trans && trans.trim()) { const tp = parse(trans, opt), ts = structure(tp.blocks); T = ts.defs; }
     // abbina le traduzioni: stesso ordine dei blocchi scritti
     S.defs.forEach((d, i) => { const t = T && T[i]; d.tr = t ? t.lines : []; });
     let items = S.items.slice();
@@ -143,12 +171,23 @@
       if (ch) { const r = []; items.forEach((d, i) => { r.push(d); if (d.kind === 'verse' && items[i + 1] !== ch && !(items[i + 1] && items[i + 1].kind === 'pre')) r.push(ch); if (d.kind === 'pre' && items[i + 1] !== ch) r.push(ch); }); items = r; }
     }
     const groups = items.map(d => {
-      const sh = shape(d, opt), L = chunk(sh.L, per), TR = chunk(sh.T, per), RR = chunk(sh.R, per);
+      const sh = shape(d, opt), L = chunk(sh.L, per), RR = chunk(sh.R, per), T = sh.T.filter(x => x), n = L.length, m = T.length;
+      const TR = m === sh.L.length || !m ? chunk(sh.T, per) : L.map((l, i) => T.slice(Math.round(i * m / n), Math.round((i + 1) * m / n)));
       // righe di traduzione diverse da quelle dell'originale: lo segnalo sul gruppo
       const miss = opt.noTr || !d.tr.length || d.tr.length === d.lines.length ? null : { o: d.lines.length, t: d.tr.length };
       return { name: d.name, kind: d.kind, def: d.idx, miss, slides: L.map((l, i) => ({ text: l.join('\n'), tr: opt.noTr ? '' : (TR[i] || []).join('\n').trim(), from: RR[i][0], to: RR[i][RR[i].length - 1] })) };
     });
     return { title: P.title, groups, defs: S.defs.length, missingTr: !opt.noTr && T ? Math.max(0, S.defs.length - T.length) : (opt.noTr ? 0 : S.defs.length) };
+  }
+
+  const LAB = { verse: 'Strofa', chorus: 'Ritornello', pre: 'Pre-ritornello', bridge: 'Bridge', ending: 'Finale', intro: 'Intro', tag: 'Tag' };
+  function format(text, opt = {}) {
+    const P = parse(text, opt), S = structure(P.blocks), cnt = {}, lab = new Map(), done = new Set(), out = [];
+    S.defs.forEach(d => { cnt[d.kind] = (cnt[d.kind] || 0) + 1; });
+    const seen = {};
+    S.defs.forEach(d => { seen[d.kind] = (seen[d.kind] || 0) + 1; lab.set(d, LAB[d.kind] + (d.kind === 'verse' ? ' ' + d.num : cnt[d.kind] > 1 ? ' ' + seen[d.kind] : '') + ':'); });
+    S.items.forEach(d => { if (done.has(d)) out.push(lab.get(d).slice(0, -1)); else { done.add(d); out.push(lab.get(d) + '\n' + d.lines.join('\n')); } });
+    return { title: P.title, text: out.join('\n\n') };
   }
 
   // righe da tradurre: per ogni riga del testo dice se è testo, etichetta o vuota (serve a tenere la stessa forma nella traduzione)
@@ -182,5 +221,5 @@
     return (IT[k] || n) + (m[2] ? ' ' + m[2] : '') + ':';
   }
 
-  window.TESTO = { parse, song, lineParts, label, fromGroups, NAMES, IT };
+  window.TESTO = { parse, song, lineParts, label, fromGroups, format, NAMES, IT };
 })();

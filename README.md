@@ -8,7 +8,7 @@ con la stessa grafica dei canti già fatti (Helvetica Neue grassetto sopra, ligh
 - `testo.js` — riconosce strofe e ritornelli (Strofa 1 / 1. / Refren / R: / Ritornello / Bridge / Final…), toglie accordi e segni di ripetizione, divide in diapositive (2 righe di default).
 - `pro.js` — scrive il file `.pro` (protobuf) partendo dalla diapositiva modello in `modello.js`: cambia solo testi RTF e identificativi. Crea anche il `.probundle` (zip + manifesto con impronta BLAKE3).
 - `file.js` — legge PDF (pdf.js, caricato solo quando serve), .docx, .txt, .pro e .probundle (per riaprirli e modificarli).
-- `app.js` — pagine (Converti, Impostazioni, Come si usa), anteprima, traduzione automatica (Google Traduttore, riserva MyMemory). Le impostazioni fisse sono in localStorage `protesti_impostazioni` (oggetto `I`, valori iniziali `DEF`): ogni nuova regola da rispettare sempre va lì.
+- `app.js` — pagine (Converti, Canti = archivio in localStorage `protesti_archivio`, Impostazioni, Guida); anteprima aggiornata solo dove cambia (misura del testo con canvas, niente ridisegno completo); diapositiva a tutto schermo; controllo del file con `PRO.read` prima di scaricare, anteprima, traduzione automatica (Google Traduttore, riserva MyMemory). Le impostazioni fisse sono in localStorage `protesti_impostazioni` (oggetto `I`, valori iniziali `DEF`): ogni nuova regola da rispettare sempre va lì.
 - Grafica: `kit.css` + `kit.js` del kit grafico; stile proprio in `style.css` (prefisso `pc-`).
 
 ## Cambiare la grafica delle diapositive

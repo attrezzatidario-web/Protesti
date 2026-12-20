@@ -47,19 +47,19 @@
     const raw = String(text || '').replace(/\r\n?/g, '\n').split('\n');
     const blocks = []; let cur = null;
     const close = () => { if (cur) blocks.push(cur); cur = null; };
-    for (const r of raw) {
-      const line = r.replace(/\s+$/, '');
+    for (let li = 0; li < raw.length; li++) {
+      const line = raw[li].replace(/\s+$/, '');
       if (!line.trim()) { close(); continue; }
       if (isChordLine(line)) continue;
       const lb = label(line);
       if (lb && !(lb.numeric && cur && cur.lines.length)) {
-        close(); cur = { kind: lb.kind, num: lb.num, labeled: true, lines: [] };
-        if (lb.rest) cur.lines.push(lb.rest);
+        close(); cur = { kind: lb.kind, num: lb.num, labeled: true, lines: [], src: [], at: li };
+        if (lb.rest) { cur.lines.push(lb.rest); cur.src.push(li); }
         continue;
       }
       const c = clean(line); if (!c) continue;
-      if (!cur) cur = { kind: null, num: 0, labeled: false, lines: [] };
-      cur.lines.push(c);
+      if (!cur) cur = { kind: null, num: 0, labeled: false, lines: [], src: [], at: li };
+      cur.lines.push(c); cur.src.push(li);
     }
     close();
     // titolo: prima riga da sola, corta, senza punteggiatura finale, se dopo c'è altro
@@ -84,7 +84,7 @@
       if (!kind) kind = 'verse';
       if (kind === 'verse') { num = num || verseNum.n + 1; verseNum.n = Math.max(verseNum.n, num); }
       counts[kind] = (counts[kind] || 0) + 1;
-      const d = { kind, num, lines: b.lines, idx: defs.length };
+      const d = { kind, num, lines: b.lines, src: b.src, idx: defs.length };
       defs.push(d); if (!byKey.has(k)) byKey.set(k, d); lastOf[kind] = d; lastOf[kind + num] = d;
       out.push({ def: d });
     }
@@ -114,18 +114,18 @@
     return best < 0 ? [l] : [l.slice(0, best).trim(), l.slice(best + 1).trim()];
   }
   function shape(d, opt) {
-    let L = d.lines.slice(), T = d.tr.slice();
+    let L = d.lines.slice(), T = d.tr.slice(), R = d.src.slice();
     const max = +opt.maxChars || 0;
     if (max > 10) {
-      const nl = [], nt = [];
+      const nl = [], nt = [], nr = [];
       L.forEach((o, i) => { const t = T[i] || '';
         if (o.length > max || t.length > max) { const a = o.length > max ? split2(o) : [o], b = t.length > max ? split2(t) : [t];
-          const n = Math.max(a.length, b.length); for (let k = 0; k < n; k++) { nl.push(a[k] || ''); nt.push(b[k] || ''); } }
-        else { nl.push(o); nt.push(t); } });
-      L = nl.filter((x, i) => x || nt[i]); T = nt.filter((x, i) => nl[i] || x);
+          const n = Math.max(a.length, b.length); for (let k = 0; k < n; k++) { nl.push(a[k] || ''); nt.push(b[k] || ''); nr.push(R[i]); } }
+        else { nl.push(o); nt.push(t); nr.push(R[i]); } });
+      const keep = nl.map((x, i) => !!(x || nt[i])); L = nl.filter((x, i) => keep[i]); T = nt.filter((x, i) => keep[i]); R = nr.filter((x, i) => keep[i]);
     }
     const fix = x => { if (!x) return x; if (opt.stripEnd) x = x.replace(/[\s,;:.]+$/, ''); if (opt.capFirst) x = x.replace(/^(["'«„“(\[]*)(\p{Ll})/u, (m, a, c) => a + c.toUpperCase()); return x; };
-    return { L: L.map(fix), T: T.map(fix) };
+    return { L: L.map(fix), T: T.map(fix), R };
   }
 
   const chunk = (lines, n) => { const s = []; for (let i = 0; i < lines.length; i += n) s.push(lines.slice(i, i + n)); return s; };
@@ -143,8 +143,10 @@
       if (ch) { const r = []; items.forEach((d, i) => { r.push(d); if (d.kind === 'verse' && items[i + 1] !== ch && !(items[i + 1] && items[i + 1].kind === 'pre')) r.push(ch); if (d.kind === 'pre' && items[i + 1] !== ch) r.push(ch); }); items = r; }
     }
     const groups = items.map(d => {
-      const sh = shape(d, opt), L = chunk(sh.L, per), TR = chunk(sh.T, per);
-      return { name: d.name, kind: d.kind, def: d.idx, slides: L.map((l, i) => ({ text: l.join('\n'), tr: opt.noTr ? '' : (TR[i] || []).join('\n').trim() })) };
+      const sh = shape(d, opt), L = chunk(sh.L, per), TR = chunk(sh.T, per), RR = chunk(sh.R, per);
+      // righe di traduzione diverse da quelle dell'originale: lo segnalo sul gruppo
+      const miss = opt.noTr || !d.tr.length || d.tr.length === d.lines.length ? null : { o: d.lines.length, t: d.tr.length };
+      return { name: d.name, kind: d.kind, def: d.idx, miss, slides: L.map((l, i) => ({ text: l.join('\n'), tr: opt.noTr ? '' : (TR[i] || []).join('\n').trim(), from: RR[i][0], to: RR[i][RR[i].length - 1] })) };
     });
     return { title: P.title, groups, defs: S.defs.length, missingTr: !opt.noTr && T ? Math.max(0, S.defs.length - T.length) : (opt.noTr ? 0 : S.defs.length) };
   }

@@ -107,6 +107,27 @@
     return { defs, items };
   }
 
+  // riga troppo lunga → due righe, tagliando vicino al centro (meglio dopo una virgola)
+  function split2(l) {
+    const mid = l.length / 2; let best = -1, score = 1e9;
+    for (let i = 1; i < l.length - 1; i++) if (l[i] === ' ') { const comma = /[,;:]/.test(l[i - 1]) ? 0.45 : 1, d = Math.abs(i - mid) * comma; if (d < score) { score = d; best = i; } }
+    return best < 0 ? [l] : [l.slice(0, best).trim(), l.slice(best + 1).trim()];
+  }
+  function shape(d, opt) {
+    let L = d.lines.slice(), T = d.tr.slice();
+    const max = +opt.maxChars || 0;
+    if (max > 10) {
+      const nl = [], nt = [];
+      L.forEach((o, i) => { const t = T[i] || '';
+        if (o.length > max || t.length > max) { const a = o.length > max ? split2(o) : [o], b = t.length > max ? split2(t) : [t];
+          const n = Math.max(a.length, b.length); for (let k = 0; k < n; k++) { nl.push(a[k] || ''); nt.push(b[k] || ''); } }
+        else { nl.push(o); nt.push(t); } });
+      L = nl.filter((x, i) => x || nt[i]); T = nt.filter((x, i) => nl[i] || x);
+    }
+    const fix = x => { if (!x) return x; if (opt.stripEnd) x = x.replace(/[\s,;:.]+$/, ''); if (opt.capFirst) x = x.replace(/^(["'«„“(\[]*)(\p{Ll})/u, (m, a, c) => a + c.toUpperCase()); return x; };
+    return { L: L.map(fix), T: T.map(fix) };
+  }
+
   const chunk = (lines, n) => { const s = []; for (let i = 0; i < lines.length; i += n) s.push(lines.slice(i, i + n)); return s; };
 
   function song(orig, trans, opt = {}) {
@@ -122,8 +143,8 @@
       if (ch) { const r = []; items.forEach((d, i) => { r.push(d); if (d.kind === 'verse' && items[i + 1] !== ch && !(items[i + 1] && items[i + 1].kind === 'pre')) r.push(ch); if (d.kind === 'pre' && items[i + 1] !== ch) r.push(ch); }); items = r; }
     }
     const groups = items.map(d => {
-      const L = chunk(d.lines, per), TR = chunk(d.tr, per);
-      return { name: d.name, kind: d.kind, def: d.idx, slides: L.map((l, i) => ({ text: l.join('\n'), tr: opt.noTr ? '' : (TR[i] || []).join('\n') })) };
+      const sh = shape(d, opt), L = chunk(sh.L, per), TR = chunk(sh.T, per);
+      return { name: d.name, kind: d.kind, def: d.idx, slides: L.map((l, i) => ({ text: l.join('\n'), tr: opt.noTr ? '' : (TR[i] || []).join('\n').trim() })) };
     });
     return { title: P.title, groups, defs: S.defs.length, missingTr: !opt.noTr && T ? Math.max(0, S.defs.length - T.length) : (opt.noTr ? 0 : S.defs.length) };
   }

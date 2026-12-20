@@ -79,7 +79,9 @@ body.dragging .pc-drop { border-color: var(--accent); }
 .pc-exp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--line); }
 .pc-go.btn { flex: 1 1 auto; height: 50px; font-size: 15px; }
 .pc-go em { font-style: normal; font-size: 12px; opacity: .6; }
-.pc-go.done { background: var(--ok); }
+.pc-go.done, .pc-go2.done { background: var(--ok); color: #fff; }
+.pc-go2.btn { flex: 1 1 auto; height: 50px; font-size: 15px; box-shadow: 0 0 0 1px rgba(60, 40, 20, .12); }
+.pc-exp-n { flex-basis: 100%; margin: 2px 2px 0; } .pc-lnk { padding: 0; border: 0; background: none; color: var(--accent-deep); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 /* guida */
 .pc-steps .card { position: relative; padding-top: 22px; }
@@ -99,3 +101,11 @@ body.dragging .pc-drop { border-color: var(--accent); }
   .pc-sum .chip:first-child { display: none; }
 }
 @media (max-width: 380px) { .pc-gs { grid-template-columns: minmax(0, 1fr); } }
+
+/* impostazioni */
+.pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-imp .pc-opts { gap: 18px; } .pc-opt p { margin: 7px 0 0; }
+.pc-seg { flex-wrap: wrap; }
+.pc-sel { height: 40px; min-width: 200px; padding: 0 34px 0 14px; border: 1px solid rgba(60, 40, 20, .14); border-radius: 999px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='%236b6259' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; appearance: none; -webkit-appearance: none; }
+.pc-imp-f { display: flex; justify-content: center; padding: 4px 0 10px; }
+@media (max-width: 400px) { .nav-tab { padding: 0 10px; font-size: 12.5px; } }

@@ -18,7 +18,7 @@
 .pc-drop:active { transform: scale(.985); }
 .pc-drop b { font-weight: 600; font-size: 14.5px; } .pc-drop small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
 .pc-drop-ic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(140deg, var(--accent-2), var(--accent)); color: #fff; box-shadow: 0 8px 16px -8px rgba(20, 145, 127, .8); transition: transform .35s var(--spring); }
-.pc-drop:hover .pc-drop-ic { transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) { .pc-drop:hover .pc-drop-ic { transform: translateY(-2px) rotate(-4deg); } }
 .pc-drop-ic svg, .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 body.dragging .pc-drop { border-color: var(--accent); }
 
@@ -55,14 +55,15 @@ body.dragging .pc-drop { border-color: var(--accent); }
 /* anteprima */
 .pc-sum { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .pc-al { margin-bottom: 10px; animation: fadeIn .3s ease both; }
-.pc-g { --c: #2f7fd0; margin-bottom: 14px; animation: rowIn .45s var(--e-out) backwards; animation-delay: calc(var(--n, 0) * 30ms); }
+.pc-g { --c: #2f7fd0; margin-bottom: 14px; animation: fadeIn .35s ease backwards; animation-delay: calc(var(--n, 0) * 42ms); }
 .pc-g.c { --c: #cc2a52; } .pc-g.p { --c: #e0841a; } .pc-g.b { --c: #7a3fd0; } .pc-g.e { --c: #3c9a4c; }
 .pc-g h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13.5px; font-weight: 600; }
 .pc-g h4 i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 20%, transparent); }
 .pc-g h4 small { margin-left: 2px; font-weight: 500; color: var(--faint); }
 .pc-gs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
-.pc-sl { position: relative; margin: 0; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; box-shadow: inset 0 -3px 0 var(--c), 0 8px 18px -12px rgba(0, 0, 0, .7); container-type: inline-size; animation: tileIn .45s var(--e-out) backwards; animation-delay: calc(var(--n, 0) * 18ms); transition: transform .3s var(--spring); }
-.pc-sl:hover { transform: translateY(-2px); }
+.pc-sl { position: relative; margin: 0; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; box-shadow: inset 0 -3px 0 var(--c), 0 8px 18px -12px rgba(0, 0, 0, .7); container-type: inline-size; animation: tileIn .5s var(--e-out) backwards; animation-delay: calc(var(--n, 0) * 26ms); transition: transform .3s var(--spring); }
+@media (hover: hover) and (pointer: fine) { .pc-sl:hover { transform: translateY(-2px); } }
+.pc-sl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* come nel modello: testo nella fascia centrale (y 432–694 su 1080), centrato */
 .pc-sl-in { position: absolute; left: 3%; right: 3%; top: 38%; bottom: 33%; display: flex; flex-direction: column; justify-content: center; gap: .4cqw; overflow: hidden; color: #fff; text-align: center; }
 .pc-sl p { margin: 0; white-space: nowrap; line-height: 1.12; font-size: calc(5.2cqw * var(--k, 1)); font-family: 'Helvetica Neue', Helvetica, Arial, var(--font); overflow-wrap: anywhere; }
@@ -79,7 +80,7 @@ body.dragging .pc-drop { border-color: var(--accent); }
 .pc-exp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--line); }
 .pc-go.btn { flex: 1 1 auto; height: 50px; font-size: 15px; }
 .pc-go em { font-style: normal; font-size: 12px; opacity: .6; }
-.pc-go.done, .pc-go2.done { background: var(--ok); color: #fff; }
+.pc-go.done, .pc-go2.done, #pc-zip.done { position: relative; background: var(--ok); color: #fff; box-shadow: none; transition: background-color .25s ease, color .25s ease; }
 .pc-go2.btn { flex: 1 1 auto; height: 50px; font-size: 15px; box-shadow: 0 0 0 1px rgba(60, 40, 20, .12); }
 .pc-exp-n { flex-basis: 100%; margin: 2px 2px 0; } .pc-lnk { padding: 0; border: 0; background: none; color: var(--accent-deep); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
@@ -120,8 +121,13 @@ body.dragging .pc-drop { border-color: var(--accent); }
 .pc-sl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* diapositiva a tutto schermo */
-.pc-lb { position: fixed; inset: 0; z-index: 110; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); background: rgba(12, 9, 7, .985); color: #fff; animation: fadeIn .22s ease both; touch-action: pan-y; }
-.pc-lb.out { animation: pcOut .2s ease forwards; } @keyframes pcOut { to { opacity: 0; } }
+.pc-lb { position: fixed; inset: 0; z-index: 110; isolation: isolate; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); color: #fff; touch-action: pan-y; }
+.pc-lb::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(12, 9, 7, .985); animation: fadeIn .3s ease both; }
+.pc-lb-top, .pc-lb-bot, .pc-lb-p, .pc-lb-x { animation: fadeIn .25s ease .14s backwards; }
+.pc-lb.out { pointer-events: none; }
+.pc-lb.out::before { animation: pcOut .28s ease forwards; }
+.pc-lb.out .pc-lb-top, .pc-lb.out .pc-lb-bot, .pc-lb.out .pc-lb-p, .pc-lb.out .pc-lb-x { animation: pcOut .14s ease forwards; }
+@keyframes pcOut { to { opacity: 0; } }
 .pc-lb-top { display: flex; align-items: center; gap: 14px; max-width: 1400px; width: 100%; margin: 0 auto; }
 .pc-lb-g { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
 .pc-lb-g i { width: 10px; height: 10px; border-radius: 3px; background: #2f7fd0; } .pc-lb-g i.c { background: #cc2a52; } .pc-lb-g i.p { background: #e0841a; } .pc-lb-g i.b { background: #7a3fd0; } .pc-lb-g i.e { background: #3c9a4c; }
@@ -132,7 +138,7 @@ body.dragging .pc-drop { border-color: var(--accent); }
 .pc-lb-st { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 0; }
 .pc-lb-sl.pc-sl { width: min(1300px, calc(100vw - 160px), calc((100svh - 190px) * 16 / 9)); flex: none; border-radius: 14px; cursor: default; box-shadow: inset 0 -4px 0 var(--c, #2f7fd0), 0 30px 80px -30px rgba(0, 0, 0, .9); }
 .pc-lb-sl.c { --c: #cc2a52; } .pc-lb-sl.p { --c: #e0841a; } .pc-lb-sl.b { --c: #7a3fd0; } .pc-lb-sl.e { --c: #3c9a4c; }
-.pc-lb-sl.in .pc-sl-in { animation: pcSlIn .35s var(--e-out) both; } @keyframes pcSlIn { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+.pc-lb-sl.pc-sl { animation: none; transition: none; }
 .pc-lb-sl:hover { transform: none; }
 .pc-lb-bot { display: flex; justify-content: center; }
 @media (max-width: 700px) { .pc-lb-st { gap: 0; } .pc-lb-st .pc-lb-b { display: none; } .pc-lb-sl.pc-sl { width: calc(100vw - 32px); } }
@@ -170,3 +176,45 @@ body.dragging .pc-drop { border-color: var(--accent); }
 .pc-url-ic svg { display: block; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
 .pc-url input { flex: 1; min-width: 0; height: 34px; border: 0; outline: none; background: none; }
 .pc-url .btn.primary.sm { flex: none; }
+
+/* ---------- movimento (v8) ---------- */
+/* marchio: un riflesso che attraversa l'icona all'apertura, e di nuovo al passaggio del mouse */
+.pc-mark i { position: relative; overflow: hidden; }
+.pc-mark i::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-160%) skewX(-12deg); animation: pcShine .9s var(--e-io) .75s 1; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .pc-mark:hover i::after { animation: pcShine .8s var(--e-io) 1; } }
+@keyframes pcShine { to { transform: translateX(260%) skewX(-12deg); } }
+
+/* trascina qui: mentre porti un file, la zona si accende e l'icona invita */
+body.dragging .pc-drop { transform: scale(1.012); background-color: rgba(20, 145, 127, .1); }
+body.dragging .pc-drop-ic { transform: translateY(-3px) scale(1.06); }
+body.dragging .pc-drop-ic svg { animation: pcBob .7s var(--e-io) infinite alternate; }
+@keyframes pcBob { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
+
+/* lampo sul riquadro quando il testo cambia da solo (Riordina, traduzione pronta) */
+.pc-ta { position: relative; }
+.pc-ta::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px rgba(20, 145, 127, .14); opacity: 0; pointer-events: none; }
+.pc-ta.pc-flash::after { animation: pcFlash .9s ease-out; }
+@keyframes pcFlash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+
+/* traduzione in corso: le righe tradotte dell'anteprima «respirano» */
+.pc-tring .pc-sl p.t { animation: pcBreath 1.1s var(--e-io) infinite alternate; }
+@keyframes pcBreath { from { opacity: .9; } to { opacity: .3; } }
+
+/* pulsante scaricato: la spunta si disegna, un anello si allarga */
+.pc-ck { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pc-ck path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pcDraw .38s var(--e-out) .06s forwards; }
+.done > span { animation: pcTxt .3s var(--e-out) backwards; }
+.done::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--ok); opacity: 0; animation: pcRing .6s var(--e-out); pointer-events: none; }
+@keyframes pcDraw { to { stroke-dashoffset: 0; } }
+@keyframes pcTxt { from { opacity: 0; transform: translate3d(0, 6px, 0); } }
+@keyframes pcRing { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.08, 1.35); } }
+
+/* avviso di righe diverse: il puntino del gruppo diventa arancione con calma */
+.pc-g h4 i { transition: background-color .3s ease, box-shadow .3s ease; }
+.pc-g.miss h4 i { background: #e0841a; box-shadow: 0 0 0 3px rgba(224, 132, 26, .22); }
+
+/* riduci movimento: restano solo le dissolvenze */
+@media (prefers-reduced-motion: reduce) {
+  .pc-mark i::after, body.dragging .pc-drop-ic svg { animation: none; }
+  body.dragging .pc-drop, body.dragging .pc-drop-ic { transform: none; }
+}

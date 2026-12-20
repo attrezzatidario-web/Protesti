@@ -2,7 +2,7 @@
    - pagina: prima la rete (versione sempre aggiornata), se manca la linea l'ultima salvata
    - file con ?v=…: dalla memoria (non cambiano mai), gli altri file: memoria + aggiornamento in sottofondo
    - traduttore e siti esterni: mai in memoria */
-const CACHE = 'protesti-v7';
+const CACHE = 'protesti-v8';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/favicon-32.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(K => Promise.all(K.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

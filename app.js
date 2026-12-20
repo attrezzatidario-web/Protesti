@@ -27,7 +27,22 @@
     if (has && i < 0) A.unshift(S); else if (!has && i >= 0) A.splice(i, 1);
     saveA();
   }
-  function open(song) { S = song; store(KEY_C, S.id); fill(); preview(); }
+  function open(song) { S = song; store(KEY_C, S.id); fill(); fresh = true; preview(); }
+
+  // ---------- movimento: solo transform e opacità, morbido con «riduci movimento» ----------
+  const RM = matchMedia('(prefers-reduced-motion: reduce)');
+  const EZ = { out: 'cubic-bezier(.23, 1, .32, 1)', drawer: 'cubic-bezier(.32, .72, 0, 1)' };
+  let fresh = true;                                   // prossima anteprima: entrata in cascata (canto nuovo)
+  const anim = (el, k, o) => el && el.animate ? el.animate(RM.matches ? k.map(f => ({ opacity: f.opacity == null ? 1 : f.opacity })) : k, o) : null;
+  function flash(el) { if (!el) return; el.classList.remove('pc-flash'); void el.offsetWidth; el.classList.add('pc-flash'); clearTimeout(el._fl); el._fl = setTimeout(() => el.classList.remove('pc-flash'), 900); }
+  // pulsante che conferma: freccia che scende, spunta che si disegna, poi torna com'era
+  function confirmBtn(b, label) {
+    if (!b) return; clearTimeout(b._ok);
+    if (!b._html) b._html = b.innerHTML;
+    b.classList.remove('done'); void b.offsetWidth;
+    b.innerHTML = `<svg class="pc-ck" viewBox="0 0 24 24"><path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${label}</span>`; b.classList.add('done');
+    b._ok = setTimeout(() => { b.classList.remove('done'); b.innerHTML = b._html; b._html = null; }, 1700);
+  }
 
   const EXAMPLE = {
     title: 'Doamne vreau să Te slujesc',
@@ -227,20 +242,22 @@
     setHTML($('#pc-warn'), warn.map(w => `<div class="alert ${w[0]} pc-al"><i></i><span><b>${esc(w[1])}</b><br><small class="muted">${esc(w[2])}</small></span></div>`).join(''));
     $$('[data-act="dl"], [data-act="dlpro"]').forEach(b => b.disabled = !n);
     if (!n) { if (box.dataset.m !== 'e') { box.dataset.m = 'e'; box.innerHTML = `<div class="pc-empty"><div class="pc-empty-sl"><i></i><i></i></div><b>Qui vedrai le diapositive</b><span class="muted small">Incolla un testo o trascina un PDF</span><button type="button" class="btn sm" data-act="example">Prova con un esempio</button></div>`; } return; }
-    if (box.dataset.m !== 's') { box.dataset.m = 's'; box.textContent = ''; }
-    let k = 0;
+    if (box.dataset.m !== 's' || fresh) { box.dataset.m = 's'; box.textContent = ''; }
+    const bulk = !box.children.length; fresh = false;
+    let k = 0, arr = 0;
     s.groups.forEach((g, gi) => {
       let sec = box.children[gi];
-      if (!sec) { sec = document.createElement('section'); sec.innerHTML = '<h4></h4><div class="pc-gs"></div>'; sec.style.setProperty('--n', Math.min(gi, 10)); box.appendChild(sec); }
+      if (!sec) { sec = document.createElement('section'); sec.innerHTML = '<h4></h4><div class="pc-gs"></div>'; sec.style.setProperty('--n', bulk ? Math.min(gi, 6) : 0); box.appendChild(sec); }
       const cls = 'pc-g ' + kindClass(g.kind) + (g.miss ? ' miss' : ''); if (sec.className !== cls) sec.className = cls;
       setHTML(sec.firstChild, `<i></i>${esc(g.name)}<small>${g.slides.length}</small>${g.miss ? `<span class="chip warn">traduzione ${g.miss.t} righe su ${g.miss.o}</span>` : ''}`);
       const gs = sec.lastChild;
       g.slides.forEach((sl, si) => {
         let f = gs.children[si];
-        if (!f) { f = document.createElement('figure'); f.className = 'pc-sl'; f.tabIndex = 0; f.innerHTML = '<div class="pc-sl-in"><p class="o"></p><p class="t"></p></div><span class="pc-sl-n"></span>'; f.style.setProperty('--n', Math.min(si, 8)); gs.appendChild(f); }
+        if (!f) { f = document.createElement('figure'); f.className = 'pc-sl'; f.tabIndex = 0; f.innerHTML = '<div class="pc-sl-in"><p class="o"></p><p class="t"></p></div><span class="pc-sl-n"></span>'; f.style.setProperty('--n', bulk ? Math.min(gi, 6) * 1.6 + Math.min(si, 4) : 0); gs.appendChild(f); }
         if (f.dataset.i !== String(k)) { f.dataset.i = k; f.lastChild.textContent = k + 1; } k++;
         const key = sl.text + '\u0001' + sl.tr;
-        if (f._k !== key) { f._k = key; const [o, t] = f.firstChild.children; o.innerHTML = brs(sl.text); t.innerHTML = sl.tr ? brs(sl.tr) : '<span class="pc-miss">traduzione mancante</span>'; f.style.setProperty('--k', scale(sl.text, sl.tr || 'traduzione mancante')); }
+        if (f._k !== key) { const had = f._t; f._k = key; f._t = !!sl.tr; const [o, t] = f.firstChild.children;
+          if (!bulk && had === false && sl.tr) { const d = Math.min(arr++, 12) * 28; anim(t, [{ opacity: 0, transform: 'translate3d(0, 35%, 0)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: d, easing: EZ.out, fill: 'backwards' }); } o.innerHTML = brs(sl.text); t.innerHTML = sl.tr ? brs(sl.tr) : '<span class="pc-miss">traduzione mancante</span>'; f.style.setProperty('--k', scale(sl.text, sl.tr || 'traduzione mancante')); }
       });
       while (gs.children.length > g.slides.length) gs.lastChild.remove();
     });
@@ -257,20 +274,31 @@
     d.innerHTML = `<div class="pc-lb-top"><span class="pc-lb-g"></span><span class="pc-lb-n"></span><button type="button" class="pc-lb-b" data-lb="close" title="Chiudi (Esc)">${ICON.close}</button></div>
       <div class="pc-lb-st"><button type="button" class="pc-lb-b pc-lb-p" data-lb="prev" title="Precedente (←)">${ICON.left}</button><figure class="pc-sl pc-lb-sl"><div class="pc-sl-in"><p class="o"></p><p class="t"></p></div></figure><button type="button" class="pc-lb-b pc-lb-x" data-lb="next" title="Successiva (→)">${ICON.right}</button></div>
       <div class="pc-lb-bot"><button type="button" class="btn white" data-lb="edit">${ICON.edit}<span>Modifica nel testo</span></button></div>`;
-    document.body.appendChild(d); lb = { d, i: 0 }; lbShow(i);
+    document.body.appendChild(d); lb = { d, i: -1 }; lbShow(i, true);
+    zoom($('.pc-lb-sl', d), thumb(i), true);
     d.addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (!b) { if (e.target === d || e.target.classList.contains('pc-lb-st')) lbClose(); return; } const a = b.dataset.lb;
       if (a === 'close') lbClose(); if (a === 'prev') lbShow(lb.i - 1); if (a === 'next') lbShow(lb.i + 1); if (a === 'edit') { const x = flat[lb.i]; lbClose(); toText(x.sl); } });
     let x0 = null; d.addEventListener('pointerdown', e => { x0 = e.clientX; }); d.addEventListener('pointerup', e => { if (x0 != null && Math.abs(e.clientX - x0) > 50 && lb) lbShow(lb.i + (e.clientX < x0 ? 1 : -1)); x0 = null; });
   }
-  function lbShow(i) {
-    if (!lb) return; i = Math.max(0, Math.min(flat.length - 1, i)); lb.i = i; const x = flat[i]; if (!x) return lbClose();
+  const thumb = i => { const t = $(`#pc-slides .pc-sl[data-i="${i}"]`); if (!t) return null; const r = t.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width ? r : null; };
+  // FLIP: la diapositiva grande parte (o torna) esattamente dove sta la miniatura
+  function zoom(f, r, open) {
+    if (!f) return null; const R = f.getBoundingClientRect();
+    if (!r || RM.matches || !R.width) return open ? null : anim(f, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.96)' }], { duration: 180, easing: 'ease', fill: 'forwards' });
+    const tr = `translate(${r.left - R.left}px, ${r.top - R.top}px) scale(${r.width / R.width})`;
+    f.style.transformOrigin = '0 0';
+    return f.animate(open ? [{ transform: tr, borderRadius: '30px' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: tr }], { duration: open ? 440 : 300, easing: open ? EZ.drawer : EZ.out, fill: open ? 'none' : 'forwards' });
+  }
+  function lbShow(i, first) {
+    if (!lb) return; i = Math.max(0, Math.min(flat.length - 1, i)); const dir = lb.i < 0 ? 0 : Math.sign(i - lb.i); lb.i = i; const x = flat[i]; if (!x) return lbClose();
     const f = $('.pc-lb-sl', lb.d), [o, t] = f.firstChild.children;
     o.innerHTML = brs(x.sl.text); t.innerHTML = x.sl.tr ? brs(x.sl.tr) : '<span class="pc-miss">traduzione mancante</span>'; f.style.setProperty('--k', scale(x.sl.text, x.sl.tr || 'traduzione mancante'));
-    f.className = 'pc-sl pc-lb-sl ' + kindClass(x.g.kind); f.classList.remove('in'); void f.offsetWidth; f.classList.add('in');
+    f.className = 'pc-sl pc-lb-sl ' + kindClass(x.g.kind);
+    if (!first && dir) anim(f.firstChild, [{ opacity: 0, transform: `translate3d(${dir * 6}%, 0, 0)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EZ.out });
     $('.pc-lb-g', lb.d).innerHTML = `<i class="${kindClass(x.g.kind)}"></i>${esc(x.g.name)}`; $('.pc-lb-n', lb.d).textContent = `${i + 1} / ${flat.length}`;
     $('.pc-lb-p', lb.d).disabled = i === 0; $('.pc-lb-x', lb.d).disabled = i === flat.length - 1;
   }
-  function lbClose() { if (!lb) return; const d = lb.d; lb = null; d.classList.add('out'); setTimeout(() => d.remove(), 220); }
+  function lbClose() { if (!lb) return; const d = lb.d, i = lb.i; lb = null; d.classList.add('out'); zoom($('.pc-lb-sl', d), thumb(i), false); setTimeout(() => d.remove(), 300); }
   // porta il cursore alle righe della diapositiva nel testo originale
   function toText(sl) {
     if (cur !== 'conv') go('conv');
@@ -302,7 +330,7 @@
     if (!noTr && !S.tr.trim()) return KIT.toast('Manca la traduzione: tocca «Traduci in automatico» oppure scarica senza traduzione', true);
     try {
       const f = make(S, noTr, kind); saveFile(f.name, f.data);
-      const b = $(noTr ? '.pc-go2' : '.pc-go'); if (b) { b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1600); }
+      confirmBtn($(noTr ? '.pc-go2' : '.pc-go'), 'Scaricato');
       KIT.toast(`Scaricato «${f.name}» · ${f.n} diapositive controllate`);
     } catch (e) { console.error(e); KIT.toast('Non riesco a creare il file: ' + e.message, true); }
   }
@@ -313,6 +341,7 @@
     if (!files.length) return KIT.toast('Nessun canto valido da scaricare', true);
     if (files.length === 1) saveFile(files[0].name, files[0].data);
     else saveFile(`Canti ProPresenter (${files.length}).zip`, PRO.zip(files));
+    confirmBtn($('#pc-zip'), 'Scaricati');
     KIT.toast(`${files.length} ${files.length === 1 ? 'canto scaricato' : 'canti scaricati'}${skip.length ? ' · saltati: ' + skip.join(', ') : ''}`);
   }
 
@@ -354,10 +383,10 @@
     if (!S.orig.trim()) return auto || KIT.toast('Prima metti il testo originale', true);
     if (auto && (S.tr.trim() || !I.autoTr)) return;
     if (S.tr.trim() && !(await ask('Sostituire la traduzione?', 'La traduzione che hai scritto verrà sostituita da quella automatica.', 'Sostituisci'))) return;
-    const x = S, btn = $('.pc-ai'), box = $('#pc-trbox'); trBusy = true; btn && btn.classList.add('busy-b'); box && box.classList.add('loading');
-    try { const t = await translateText(x.orig); x.tr = t; if (x === S) { const r = $('#pc-r'); if (r) r.value = t; preview(); } save(); KIT.toast('Traduzione pronta: controllala e correggi dove serve'); }
+    const x = S, btn = $('.pc-ai'), box = $('#pc-trbox'); trBusy = true; btn && btn.classList.add('busy-b'); box && box.classList.add('loading'); const sb = $('#pc-slides'); sb && sb.classList.add('pc-tring');
+    try { const t = await translateText(x.orig); x.tr = t; if (x === S) { const r = $('#pc-r'); if (r) r.value = t; preview(); flash(box); } save(); KIT.toast('Traduzione pronta: controllala e correggi dove serve'); }
     catch (e) { console.error(e); KIT.toast(trErr(e), true); }
-    finally { trBusy = false; btn && btn.classList.remove('busy-b'); box && box.classList.remove('loading'); }
+    finally { trBusy = false; btn && btn.classList.remove('busy-b'); box && box.classList.remove('loading'); const sb = $('#pc-slides'); sb && sb.classList.remove('pc-tring'); }
   }
 
   // ---------- file aperti o trascinati (anche tanti insieme) ----------
@@ -451,7 +480,10 @@
     const sd = e.target.closest('[data-sdl]'); if (sd) { const x = A.find(y => y.id === sd.dataset.sdl); if (x) try { const f = make(x, I.main === 'no' || !x.tr.trim(), 'bundle'); saveFile(f.name, f.data); KIT.toast(`Scaricato «${f.name}»`); } catch (er) { KIT.toast('Non riesco a creare il file: ' + er.message, true); } return; }
     const sx = e.target.closest('[data-sdel]'); if (sx) { const i = A.findIndex(y => y.id === sx.dataset.sdel); if (i < 0) return;
       if (!(await ask('Eliminare il canto?', `«${titleOf(A[i]) || 'Senza titolo'}» sparisce da questo dispositivo.`, 'Elimina'))) return;
-      const [x] = A.splice(i, 1); if (x.id === S.id) S = A[0] || blank(); saveA(); list(); KIT.toast('Canto eliminato'); return; }
+      const [x] = A.splice(i, 1); if (x.id === S.id) S = A[0] || blank(); saveA();
+      const row = sx.closest('.pc-song'), a1 = anim(row, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(24px, 0, 0)' }], { duration: 180, easing: EZ.out, fill: 'forwards' });
+      if (a1) { await a1.finished.catch(() => {}); if (!RM.matches) { const h = row.offsetHeight; row.style.overflow = 'hidden'; await row.animate([{ height: h + 'px' }, { height: '0px', paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0, borderWidth: 0 }], { duration: 200, easing: EZ.out, fill: 'forwards' }).finished.catch(() => {}); } }
+      list(); KIT.toast('Canto eliminato'); return; }
     const a = e.target.closest('[data-act]'); if (!a) return;
     const act = a.dataset.act, wt = a.dataset.tr == null ? null : a.dataset.tr === '1';
     if (act === 'dl') download('bundle', wt);
@@ -459,7 +491,7 @@
     if (act === 'zip') downloadAll(shown());
     if (act === 'open') $('#pc-file').click();
     if (act === 'translate') translate(false);
-    if (act === 'tidy') { if (!S.orig.trim()) return KIT.toast('Prima metti un testo', true); const a = tidy(S.orig); S.orig = a.text; if (!S.title && a.title) S.title = a.title; if (S.tr.trim()) S.tr = tidy(S.tr).text; fill(); preview(); save(); KIT.toast('Testo messo in ordine: un verso per riga, strofe separate'); }
+    if (act === 'tidy') { if (!S.orig.trim()) return KIT.toast('Prima metti un testo', true); const a = tidy(S.orig); S.orig = a.text; if (!S.title && a.title) S.title = a.title; if (S.tr.trim()) S.tr = tidy(S.tr).text; fill(); preview(); save(); flash($('#pc-o').closest('.pc-ta')); KIT.toast('Testo messo in ordine: un verso per riga, strofe separate'); }
     if (act === 'new') { save(); if (cur !== 'conv') go('conv'); open(blank()); $('#pc-o').focus(); }
     if (act === 'reset') { if (!(await ask('Ripristinare le impostazioni?', 'Torno a 2 righe per diapositiva e alle altre scelte iniziali.', 'Ripristina'))) return; Object.assign(I, DEF); saveI(); go('imp'); KIT.toast('Impostazioni iniziali ripristinate'); }
     if (act === 'example') { open(Object.assign(blank(), EXAMPLE)); save(); }

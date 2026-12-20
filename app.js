@@ -17,7 +17,7 @@
   const KEY_A = 'protesti_archivio', KEY_C = 'protesti_aperto';
   const A = load(KEY_A, []);
   if (!A.length && old.orig && old.orig.trim()) A.push({ id: uid(), title: old.title || '', orig: old.orig, tr: old.tr || '', t: Date.now() });   // dalla prima versione
-  let S = A.find(x => x.id === load(KEY_C, '')) || A[0] || blank();
+  let S = blank();   // all'apertura il campo è sempre vuoto e pronto: i canti fatti restano in «Canti»
   function blank() { return { id: uid(), title: '', orig: '', tr: '', t: Date.now() }; }
   function saveA() { store(KEY_A, A); store(KEY_C, S.id); }
   // salva il canto aperto: entra nell'archivio appena ha del testo, ne esce se lo svuoti
@@ -493,5 +493,5 @@
 
   go(PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'conv');
   KIT.spotlight(); KIT.dropFiles(openFiles, 'Rilascia qui i PDF o i file di testo'); KIT.noZoom(); KIT.pwa({ name: 'ProTesti' }); KIT.autoUpdate('app.js');
-  requestAnimationFrame(() => KIT.navSync());
+  requestAnimationFrame(() => { KIT.navSync(); const o = $('#pc-o'); if (o && matchMedia('(hover: hover)').matches) o.focus({ preventScroll: true }); });
 })();

@@ -1,0 +1,20 @@
+{
+  "name": "ProTesti · testi per ProPresenter",
+  "short_name": "ProTesti",
+  "description": "Incolla un testo o trascina un PDF e scarica la presentazione per ProPresenter, con traduzione.",
+  "lang": "it",
+  "id": "./",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1d1714",
+  "theme_color": "#1d1714",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "icone/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone/icona-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icone/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

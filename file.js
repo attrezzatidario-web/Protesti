@@ -51,5 +51,66 @@
     return { text: td.decode(u8), title: '' };
   }
 
-  window.FILE = { read, pdf };
+  // ---------- canzone da un link ----------
+  // Un sito non si può leggere direttamente dal browser (CORS): passo da un lettore pubblico che restituisce il testo della pagina.
+  const META = /^(autor|author|compozitor|compositore|text|textul|muzica|muzică|music|categorie|categoria|album|tonalitate|tonalità|ritm|vizualiz|adăugat|adaugat|data|sursa|source)\b[^:]{0,20}:/i;
+  const isLyric = l => { const t = l.trim(); return !t.includes('\u0000') && !META.test(t) && t.length >= 2 && t.length <= 90 && !/https?:|www\.|\[|\]\(|\||©|cookie|javascript|^[#>*\-+]\s|^\d+\s*(vizualiz|views|comment|like)/i.test(t) && /\p{L}/u.test(t); };
+  // il blocco più lungo di righe «da canto» (righe corte, righe vuote tra le strofe)
+  function bestRun(lines) {
+    let best = null, cur = null, gap = 0;
+    const close = () => { if (cur && (!best || cur.score > best.score)) best = cur; cur = null; };
+    lines.forEach(l => {
+      const t = l.trim();
+      if (!t) { if (cur) { gap++; if (gap > 2) close(); else cur.lines.push(''); } return; }
+      if (TESTO.label(t) || isLyric(t)) { if (!cur) cur = { lines: [], score: 0 }; gap = 0; cur.lines.push(t); cur.score += t.length > 12 ? 1 : .4; }
+      else close();
+    });
+    close();
+    return best && best.score >= 3 ? best.lines.join('\n').trim() : '';
+  }
+  function fromMarkdown(md) {
+    const title = (/^Title:\s*(.+)$/m.exec(md) || [])[1] || '';
+    const body = md.split(/^Markdown Content:\s*$/m).pop().replace(/<br\s*\/?>/gi, '\n')
+      .split('\n').map(l => /\]\(|^#{1,6}\s|^\s*[*+\-]\s|^\s*\d+\.\s+\[/.test(l) && !TESTO.label(l) ? '\u0000' : l).join('\n')   // link, titoli ed elenchi = menu del sito: interrompono il canto
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/\*\*|__|\\(?=[\\*_\[\]()#+\-.!])/g, '').replace(/[ \t]+$/gm, '').replace(/ {2,}$/gm, '');
+    const lines = body.split('\n').map(l => /^[=\-]{3,}$/.test(l.trim()) ? '\u0000' : l);
+    return { title, text: bestRun(lines) };
+  }
+  function fromHtml(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('script, style, noscript, nav, header, footer, aside, form, iframe, svg, button, select').forEach(e => e.remove());
+    const title = (doc.querySelector('meta[property="og:title"]') || {}).content || (doc.querySelector('h1') || {}).textContent || doc.title || '';
+    const textOf = el => { const c = el.cloneNode(true); c.querySelectorAll('br').forEach(b => b.replaceWith('\n')); c.querySelectorAll('p, div, li, h1, h2, h3, h4, h5, tr, pre').forEach(b => { b.prepend('\n'); b.append('\n'); }); return c.textContent.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n'); };
+    // il contenitore con più righe da canto e meno link
+    let best = null;
+    doc.querySelectorAll('pre, article, section, div, td, p').forEach(el => {
+      const t = textOf(el), L = t.split('\n').filter(x => x.trim()); if (L.length < 4) return;
+      const good = L.filter(isLyric).length, links = el.querySelectorAll('a').length, long = L.filter(x => x.length > 120).length;
+      const score = good - links * 1.5 - long * 3 - (L.length - good) * .5;
+      if (!best || score > best.score) best = { score, t };
+    });
+    return { title, text: best ? bestRun(best.t.split('\n')) : '' };
+  }
+  const cleanTitle = t => String(t || '').replace(/\s+/g, ' ').replace(/\s*[|–—-]\s*(resurse ?creștine|resurse ?crestine|versuri|lyrics|testo|cântări|cantari|www\.|youtube).*$/i, '').replace(/^(versuri|lyrics|testo)\s*[:\-–]\s*/i, '').trim().slice(0, 120);
+  async function fromUrl(url) {
+    url = String(url || '').trim(); if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    try { new URL(url); } catch { throw new Error('il link non è valido'); }
+    const errs = [];
+    // 1) lettore Jina: restituisce la pagina già come testo
+    try {
+      const r = await fetch('https://r.jina.ai/' + url, { headers: { Accept: 'text/plain' } });
+      if (r.ok) { const x = fromMarkdown(await r.text()); if (x.text) return { title: cleanTitle(x.title), text: x.text }; errs.push('nessun testo trovato'); } else errs.push('lettore 1: ' + r.status);
+    } catch (e) { errs.push('lettore 1 non raggiungibile'); }
+    // 2) riserve: pagina HTML intera da due servizi diversi
+    for (const [n, via] of [[2, 'https://api.allorigins.win/raw?url='], [3, 'https://api.codetabs.com/v1/proxy/?quest=']]) {
+      try {
+        const r = await fetch(via + encodeURIComponent(url));
+        if (r.ok) { const x = fromHtml(await r.text()); if (x.text) return { title: cleanTitle(x.title), text: x.text }; errs.push('nessun testo trovato'); } else errs.push(`lettore ${n}: ${r.status}`);
+      } catch (e) { errs.push(`lettore ${n} non raggiungibile`); }
+    }
+    throw new Error(errs.includes('nessun testo trovato') ? 'in quella pagina non trovo il testo del canto: copialo e incollalo' : 'non riesco ad aprire la pagina (' + errs.join(', ') + ')');
+  }
+
+  window.FILE = { read, pdf, fromUrl, fromHtml, fromMarkdown };
 })();

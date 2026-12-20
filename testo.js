@@ -76,7 +76,7 @@
     const close = () => { if (cur) blocks.push(cur); cur = null; };
     for (let li = 0; li < raw.length; li++) {
       const line = raw[li].replace(/\s+$/, '');
-      if (!line.trim()) { close(); continue; }
+      if (!line.trim()) { if (cur && cur.labeled && !cur.lines.length) continue; close(); continue; }   // «Strofă 1» su una riga, poi riga vuota, poi i versi (siti)
       if (isChordLine(line)) continue;
       const lb = label(line);
       if (lb && !(lb.numeric && cur && cur.lines.length)) {
@@ -108,7 +108,7 @@
       }
       let kind = b.kind, num = b.num;
       const k = key(b);
-      if (!kind && byKey.has(k)) { out.push({ ref: { def: byKey.get(k) } }); continue; }
+      if (byKey.has(k) && (!kind || byKey.get(k).kind === kind)) { out.push({ ref: { def: byKey.get(k) } }); continue; }   // strofa riscritta uguale: è una ripetizione
       if (!kind) kind = 'verse';
       if (kind === 'verse') { num = num || verseNum.n + 1; verseNum.n = Math.max(verseNum.n, num); }
       counts[kind] = (counts[kind] || 0) + 1;

@@ -42,6 +42,7 @@
     dl: '<svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>',
     spark: '<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
     tidy: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/><path d="m17 10 3 2-3 2"/></svg>',
+    link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     left: '<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>',
@@ -66,6 +67,7 @@
               <span class="pc-drop-ic">${ICON.up}</span>
               <span><b>Trascina qui uno o più PDF</b> o file di testo<small>oppure tocca per sceglierli · anche .docx, .pro, .probundle</small></span>
             </button>
+            <form class="pc-url" id="pc-urlf"><span class="pc-url-ic">${ICON.link}</span><input type="url" id="pc-url" inputmode="url" autocomplete="off" placeholder="Oppure incolla il link della canzone (es. resursecrestine.ro/…)"><button type="submit" class="btn sm primary">Importa</button></form>
             <label class="fld pc-title"><small>Titolo (diventa il nome in ProPresenter)</small><input id="pc-t" maxlength="120" autocomplete="off" placeholder="Es. Doamne vreau să Te slujesc" value="${esc(S.title)}"></label>
             <div class="pc-ta">
               <div class="pc-ta-h"><b>Testo originale</b><span class="pc-acts">
@@ -163,6 +165,7 @@
         <ul class="pc-list">
           <li>Le diapositive hanno <b>la stessa grafica</b> dei tuoi canti: testo in grassetto sopra, traduzione sotto, 1920×1080.</li>
           <li><b>Ordine delle diapositive:</b> un verso per riga, <b>2 versi per diapositiva</b> (si cambia nelle Impostazioni). La traduzione segue gli stessi versi: il verso 1 e 2 tradotti stanno sotto il verso 1 e 2 originali.</li>
+          <li>Puoi anche incollare il <b>link</b> della pagina di un canto (per esempio da resursecrestine.ro): l'app prende il testo da sola. Se una pagina non funziona, copia il testo e incollalo.</li>
           <li>Dai PDF i versi spezzati su due righe vengono riuniti, e i versi scritti di seguito vengono separati. Il pulsante <b>Riordina</b> mette il testo in ordine con «Strofa 1:», «Ritornello:» e una riga vuota tra le strofe.</li>
           <li>Tocca una diapositiva per vederla <b>a tutto schermo</b>; da lì «Modifica» ti porta alla riga giusta nel testo.</li>
           <li>Se una strofa tradotta ha un numero di righe diverso dall'originale, il gruppo è segnato in arancione.</li>
@@ -383,6 +386,18 @@
     }
     if (bad.length && got.length) console.warn('File non letti:', bad);
   }
+  async function openUrl(u) {
+    u = (u || '').trim(); if (!u) return KIT.toast('Incolla prima il link', true);
+    if (cur !== 'conv') go('conv');
+    KIT.busy('Apro la pagina…');
+    try {
+      const r = await FILE.fromUrl(u), a = I.tidy ? tidy(r.text) : { text: r.text, title: '' };
+      if (S.orig.trim()) save();
+      open({ id: uid(), title: r.title || a.title || '', orig: a.text, tr: '', t: Date.now(), src: u }); save();
+      const f = $('#pc-url'); if (f) f.value = '';
+      KIT.busy(); KIT.toast('Canto importato dal link: controlla che il testo sia completo'); translate(true);
+    } catch (e) { console.error(e); KIT.busy(); KIT.toast('Link non importato: ' + e.message, true); }
+  }
   function fill() { const o = $('#pc-o'), r = $('#pc-r'), t = $('#pc-t'); if (o) o.value = S.orig; if (r) r.value = S.tr; if (t) t.value = S.title; }
 
   // ---------- pagina Canti ----------
@@ -457,10 +472,12 @@
   });
   $('#pc-file').addEventListener('click', e => e.stopPropagation());
   // testo incollato «da sito» con troppe righe vuote: lo sistemo; traduzione da sola se il riquadro è vuoto
+  document.addEventListener('submit', e => { if (e.target.id === 'pc-urlf') { e.preventDefault(); openUrl($('#pc-url').value); } });
   document.addEventListener('paste', e => {
     if (!e.target.matches || !e.target.matches('#pc-o, #pc-r')) return;
     const t = (e.clipboardData || window.clipboardData).getData('text'); if (!t) return;
     if (e.target.id === 'pc-o' && !S.tr.trim()) setTimeout(() => translate(true), 500);
+    if (e.target.id === 'pc-o' && !e.target.value.trim() && /^\s*https?:\/\/\S+\s*$/.test(t)) { e.preventDefault(); openUrl(t); return; }   // un link incollato nel testo: importo la pagina
     if (e.target.id === 'pc-o' && I.tidy && !e.target.value.trim()) { e.preventDefault(); const a = tidy(t); S.orig = a.text; if (!S.title) S.title = a.title; fill(); preview(); save(); return; }
     const c = t.replace(/\r\n?/g, '\n').replace(/[ \t\u00a0]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
     if (c === t) return; e.preventDefault(); document.execCommand('insertText', false, c);

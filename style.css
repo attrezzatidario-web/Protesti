@@ -163,3 +163,10 @@ body.dragging .pc-drop { border-color: var(--accent); }
 
 .pc-sl-n { position: absolute; left: 7px; top: 5px; font: 600 10px/1 var(--font); color: rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
 .pc-lb-sl .pc-sl-n { display: none; }
+
+/* importa da link */
+.pc-url { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; padding: 5px 5px 5px 14px; border: 1px solid rgba(60, 40, 20, .14); border-radius: 999px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.pc-url:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.pc-url-ic svg { display: block; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
+.pc-url input { flex: 1; min-width: 0; height: 34px; border: 0; outline: none; background: none; }
+.pc-url .btn.primary.sm { flex: none; }

@@ -8,9 +8,10 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   // ---------- impostazioni fisse: l'app le rispetta sempre ----------
-  const KEY_I = 'protesti_impostazioni', DEF = { per: 2, maxChars: 0, capFirst: true, stripEnd: false, chorusAfter: false, autoTr: true, tl: 'it', main: 'tr', join: true, tidy: true };
+  const KEY_I = 'protesti_impostazioni', DEF = { per: 2, maxChars: 35, capFirst: true, stripEnd: false, chorusAfter: false, autoTr: true, tl: 'it', main: 'tr', join: true, tidy: true };
   const old = load('protesti_v1', {});
   const I = Object.assign({}, DEF, load(KEY_I, null) || { per: old.per || 2, tl: old.tl || 'it' });
+  if (!I.v35) { I.maxChars = 35; I.v35 = 1; }   // regola di Dario: massimo 35 caratteri per riga nel testo rumeno
   const saveI = () => store(KEY_I, I);
 
   // ---------- archivio dei canti (su questo dispositivo) e canto aperto ----------
@@ -136,7 +137,7 @@
         <div class="card rv"><div class="card-h"><h3>Diapositive</h3></div><div class="pc-opts">
           <div class="pc-opt"><small>Righe per diapositiva</small><div class="pc-seg">${[1, 2, 3, 4].map(n => `<button type="button" class="chip-f ${I.per === n ? 'on' : ''}" data-set="per" data-v="${n}">${n}</button>`).join('')}</div>
             <p class="muted small">Se una strofa ha righe dispari, l'ultima diapositiva ne ha una sola (come nei tuoi canti).</p></div>
-          <div class="pc-opt"><small>Righe troppo lunghe</small><div class="pc-seg">${[[0, 'Lascia così'], [32, 'Oltre 32'], [40, 'Oltre 40'], [50, 'Oltre 50']].map(([n, t]) => `<button type="button" class="chip-f ${I.maxChars === n ? 'on' : ''}" data-set="maxChars" data-v="${n}">${t}</button>`).join('')}</div>
+          <div class="pc-opt"><small>Massimo caratteri per riga (testo originale)</small><div class="pc-seg">${[[0, 'Lascia così'], [30, '30'], [35, '35'], [40, '40'], [50, '50']].map(([n, t]) => `<button type="button" class="chip-f ${I.maxChars === n ? 'on' : ''}" data-set="maxChars" data-v="${n}">${t}</button>`).join('')}</div>
             <p class="muted small">Divide in due le righe più lunghe di tanti caratteri, tagliando vicino al centro (meglio dopo una virgola).</p></div>
           ${tg('join', 'Un verso per riga', 'unisce i versi spezzati su due righe e separa quelli scritti di seguito (succede con PDF e siti)')}
           ${tg('capFirst', 'Maiuscola a inizio riga', 'ogni riga inizia con la lettera maiuscola')}
@@ -199,7 +200,7 @@
 
   const tg = (k, t, sub) => `<label class="pc-tg"><input type="checkbox" data-set="${k}" ${I[k] ? 'checked' : ''}><span></span><b>${t}<small>${sub}</small></b></label>`;
   function setChips() {
-    const c = [`${I.per} ${I.per === 1 ? 'riga' : 'righe'} per diapositiva`, I.maxChars ? `righe lunghe divise oltre ${I.maxChars} caratteri` : '', I.capFirst ? 'maiuscola a inizio riga' : '', I.stripEnd ? 'senza punteggiatura finale' : '',
+    const c = [`${I.per} ${I.per === 1 ? 'riga' : 'righe'} per diapositiva`, I.maxChars ? `massimo ${I.maxChars} caratteri per riga` : '', I.capFirst ? 'maiuscola a inizio riga' : '', I.stripEnd ? 'senza punteggiatura finale' : '',
       I.join ? 'un verso per riga' : '', I.tidy ? 'testo messo in ordine' : '', I.chorusAfter ? 'ritornello dopo ogni strofa' : '', I.autoTr ? 'traduzione automatica in ' + (LANGS.find(l => l[0] === I.tl) || ['', I.tl])[1].toLowerCase() : 'traduzione a mano'];
     return c.filter(Boolean).map((x, i) => `<span class="chip ${i ? '' : 'blue'}">${esc(x)}</span>`).join('');
   }

@@ -135,25 +135,42 @@
     return { defs, items };
   }
 
-  // riga troppo lunga → due righe, tagliando vicino al centro (meglio dopo una virgola)
-  function split2(l) {
-    const mid = l.length / 2; let best = -1, score = 1e9;
-    for (let i = 1; i < l.length - 1; i++) if (l[i] === ' ') { const comma = /[,;:]/.test(l[i - 1]) ? 0.45 : 1, d = Math.abs(i - mid) * comma; if (d < score) { score = d; best = i; } }
-    return best < 0 ? [l] : [l.slice(0, best).trim(), l.slice(best + 1).trim()];
+  // riga troppo lunga → più righe di lunghezza simile, tagliando sugli spazi (meglio dopo una virgola)
+  function splitN(l, n) {
+    const sp = []; for (let i = 1; i < l.length - 1; i++) if (l[i] === ' ') sp.push(i);
+    if (n < 2 || !sp.length) return [l];
+    const cuts = []; let from = 0;
+    for (let k = 1; k < n; k++) {
+      const target = from + (l.length - from) / (n - k + 1); let best = -1, score = 1e9;
+      sp.forEach(i => { if (i <= from || cuts.includes(i)) return; const comma = /[,;:.!?]/.test(l[i - 1]) ? 0.45 : 1, d = Math.abs(i - target) * comma; if (d < score) { score = d; best = i; } });
+      if (best < 0) break; cuts.push(best); from = best;
+    }
+    const out = []; let p = 0; cuts.forEach(c => { out.push(l.slice(p, c).trim()); p = c + 1; }); out.push(l.slice(p).trim());
+    return out.filter(x => x);
+  }
+  // spezza finché ogni riga sta nel limite (se una parola da sola è più lunga, resta intera)
+  function splitMax(l, max) {
+    if (l.length <= max) return [l];
+    for (let n = Math.ceil(l.length / max); n <= l.length; n++) { const r = splitN(l, n); if (r.every(x => x.length <= max) || r.length < n) return r; }
+    return [l];
   }
   function shape(d, opt) {
-    let L = d.lines.slice(), T = d.tr.slice(), R = d.src.slice();
+    let L = d.lines.slice(), T = d.tr.slice(), R = d.src.slice(), C = L.map(() => false);
     const max = +opt.maxChars || 0;
     if (max > 10) {
-      const nl = [], nt = [], nr = [];
+      // il limite vale per il testo originale; la traduzione si divide nello stesso numero di righe, così resta sotto i suoi versi
+      const nl = [], nt = [], nr = [], nc = [];
       L.forEach((o, i) => { const t = T[i] || '';
-        if (o.length > max || t.length > max) { const a = o.length > max ? split2(o) : [o], b = t.length > max ? split2(t) : [t];
-          const n = Math.max(a.length, b.length); for (let k = 0; k < n; k++) { nl.push(a[k] || ''); nt.push(b[k] || ''); nr.push(R[i]); } }
-        else { nl.push(o); nt.push(t); nr.push(R[i]); } });
-      const keep = nl.map((x, i) => !!(x || nt[i])); L = nl.filter((x, i) => keep[i]); T = nt.filter((x, i) => keep[i]); R = nr.filter((x, i) => keep[i]);
+        const a = splitMax(o, max), b = a.length > 1 && t ? splitN(t, a.length) : [t];
+        for (let k = 0; k < a.length; k++) { nl.push(a[k]); nt.push(k < a.length - 1 ? (b[k] || '') : b.slice(k).join(' ')); nr.push(R[i]); nc.push(k > 0); } });
+      for (let i = L.length; i < T.length; i++) { nt.push(T[i]); nc.push(false); }   // righe di traduzione in più: restano, così l'avviso le conta
+      L = nl; T = nt; R = nr; C = nc;
     }
     const fix = x => { if (!x) return x; if (opt.stripEnd) x = x.replace(/[\s,;:.]+$/, ''); if (opt.capFirst) x = x.replace(/^(["'«„“(\[]*)(\p{Ll})/u, (m, a, c) => a + c.toUpperCase()); return x; };
-    return { L: L.map(fix), T: T.map(fix), R };
+    // la seconda metà di un verso diviso resta minuscola: è lo stesso verso che continua
+    const fix2 = x => opt.stripEnd ? x.replace(/[\s,;:.]+$/, '') : x;
+    const fixC = (x, i) => !x ? x : C[i] ? fix2(x) : fix(x);
+    return { L: L.map(fixC), T: T.map(fixC), R };
   }
 
   const chunk = (lines, n) => { const s = []; for (let i = 0; i < lines.length; i += n) s.push(lines.slice(i, i + n)); return s; };
